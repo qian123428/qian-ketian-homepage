@@ -2246,6 +2246,7 @@
     filter:drop-shadow(0 8px 12px rgba(43,36,32,.15));
   }
   .avatar-page .char-area img.swap{opacity:0;transform:scale(1.1) translateY(-10px);}
+  .avatar-page .char-area img.blend{mix-blend-mode:multiply;filter:none;}
   .avatar-page .char-name{
     position:absolute;top:16px;left:50%;transform:translateX(-50%);
     font-size:14px;font-weight:700;letter-spacing:3px;color:var(--seal);
@@ -2301,11 +2302,15 @@
     text-align:center;padding:10px;font-size:11px;color:var(--ink);opacity:.5;
   }
   @media (max-width:800px){
+    .avatar-page{padding-top:80px;}
     .avatar-page .avatar-stage{grid-template-columns:1fr;grid-template-rows:160px 1fr;}
     .avatar-page .char-area{border-right:none;border-bottom:1px dashed var(--line);padding-top:8px;}
     .avatar-page .char-area img{max-height:120px;max-width:100%;transform:scale(1);margin-top:4px;}
     .avatar-page .char-name{font-size:12px;top:8px;}
     .avatar-page .char-role{font-size:10px;bottom:8px;}
+  }
+  @media (max-width:560px){
+    .avatar-page .avatar-tag{display:none;}
   }
 
   /* ===== 第七页：反馈页面 ===== */
@@ -3603,6 +3608,7 @@
       img.onerror = finish;
       img.src = src;
       img.alt = p;
+      img.classList.toggle('blend', /\.jpe?g$/i.test(src));
       if(img.complete){ finish(); }
       setTimeout(finish, 800);
     }, 260);
