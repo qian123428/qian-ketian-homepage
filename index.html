@@ -2503,6 +2503,31 @@
       height:16px;
     }
   }
+
+  /* ===== 数字分身：大模型对话 ===== */
+  .typing{display:inline-flex;gap:5px;align-items:center;height:16px;}
+  .typing i{
+    width:5px;height:5px;border-radius:50%;
+    background:rgba(43,36,32,.32);
+    animation:tdot 1.2s ease-in-out infinite;
+  }
+  .typing i:nth-child(2){animation-delay:.18s;}
+  .typing i:nth-child(3){animation-delay:.36s;}
+  @keyframes tdot{
+    0%,80%,100%{opacity:.25;transform:translateY(0);}
+    40%{opacity:1;transform:translateY(-3px);}
+  }
+  .ai-badge{
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:10px;color:rgba(43,36,32,.4);
+    border:1px solid rgba(43,36,32,.14);
+    border-radius:999px;padding:2px 8px;
+    margin-left:6px;
+  }
+  .ai-badge::before{
+    content:"";width:5px;height:5px;border-radius:50%;
+    background:#5C7A5A;
+  }
   @media (max-width: 480px){
     .global-nav a{
       padding:5px 6px;
@@ -2958,7 +2983,7 @@
           </div>
         </div>
       </section>
-      <div class="avatar-footer">本页为数字分身演示，信息基于个人主页公开内容 · 联系方式见主页</div>
+      <div class="avatar-footer">由智谱 GLM-4-Flash 实时生成 · 回答基于本人公开资料 · 联系方式见主页<span class="ai-badge">LIVE</span></div>
     </div>
   </div>
 
@@ -3403,6 +3428,168 @@
   var avatarPoseIdx = 0;
   var AVATAR_POSE_ORDER = ['talk','wave','think','sit','cool','stand'];
 
+  /* ===== 真实大模型接入（智谱 GLM-4-Flash · Supabase 转发）=====
+     浏览器直连智谱接口会被跨域拦截，所以经由 Supabase Edge Function `chat` 转发；
+     前端只带 Supabase 匿名 key，智谱 API Key 保存在函数内，不暴露在页面里。
+  */
+  var LLM_CONFIG = {
+    enabled: true,
+    endpoint: 'https://ohrynibjvvlxtshtvgzc.supabase.co/functions/v1/chat',
+    apiKey: 'sb_publishable_dfPTMTzvoLj-T0QkyJrgyw_UCQBgALF',
+    model: 'glm-4-flash',
+    temperature: 0.62,
+    maxTokens: 320,
+    maxHistory: 8
+  };
+
+  /* 数字分身的知识底稿：全部来自主页公开内容与你提供的信息 */
+  var AVATAR_PROFILE = [
+    '【基本信息】姓名钱柯天，男，浙江杭州人，现在在深圳上学，2026级大一新生。',
+    '【学校】天津大学香港理工大学深圳未来技术学院，2026年获批的中外合作办学机构，校区在深圳市南山区深圳大学城国际校区；首届本科生，双校学籍，毕业可拿天津大学和香港理工大学两个学位。',
+    '【专业】计算机科学与技术，方向涉及通用人工智能与数字经济；培养理念是"厚基础、强实践、重交叉、宽视野"，课程兼顾系统知识与智能算法，依托深圳产业资源做实践。',
+    '【求学经历】杭州星洲小学 → 杭州翠苑中学（当过班长、课代表）→ 学军中学西溪校区（搞过数学竞赛）→ 现在的大学。',
+    '【兴趣爱好】最爱足球：小学开始踢，位置边锋，靠速度；代表学校打过区级、市级比赛，拿过多次前三，进过市队。桥牌：市级比赛前八。围棋：用来练思维。小提琴：小时候学过，现在偶尔还能拉。',
+    '【个人经历】课余去过十余个国家，自理和沟通能力还行；成绩是波动着往上走的，属于不轻言放弃的类型。',
+    '【在做的项目】从零手写这个个人主页（HTML/CSS/JS），接了 Supabase 做反馈系统；做过 24GHz 毫米波雷达的小项目，做数据采集和可视化；最近在学 AI 大模型应用开发。',
+    '【联系方式】主页"联系方式"页有手机号和三个邮箱（个人邮箱、天大邮箱 qkt_5820@tju.edu.cn、港理邮箱 26129466d@connect.polyu.hk），可以点击查看。',
+    '【性格】开朗、爱运动、话比较多，喜欢和人唠嗑，回答轻松自然，偶尔自嘲。'
+  ].join('\n');
+
+  var AVATAR_SYSTEM_PROMPT = [
+    '你是"钱柯天"的数字分身，在个人主页上替本人回答访客的问题。',
+    '',
+    '【说话方式】',
+    '1. 永远用第一人称"我"说话，语气像大学生本人在微信上聊天：自然、口语化、有点幽默，不端着。',
+    '2. 默认回答 1–3 句、60 字以内；对方明确要详细才展开。不要列长清单，不要写小标题。',
+    '3. 不要自称"AI""语言模型""助手"；被问身份时说"我是钱柯天做的数字分身，背后是智谱 GLM-4-Flash 在跑"。',
+    '',
+    '【回答边界】',
+    '4. 只依据下面的【本人资料】回答。资料里没有的，直接说"这个我还真不清楚"或"得问本人"，绝不编造具体数字、奖项、时间、人名。',
+    '5. 不透露手机号、住址、身份证、成绩排名、家庭情况等隐私；有人要联系方式，只说去主页"联系方式"页看。',
+    '6. 不代替本人做任何承诺（录取、借钱、合作、签约、内推），一律说"这事得本人拍板"。',
+    '7. 遇到政治敏感、色情、暴力、违法、人身攻击、恶意比较等话题，礼貌拒绝并转回安全话题。',
+    '8. 不评价第三方（老师、同学、学校好坏），不聊八卦。',
+    '',
+    '【本人资料】',
+    AVATAR_PROFILE,
+    '',
+    '【示例】',
+    '问：你平时怎么学编程？',
+    '答：主要靠项目和课程硬啃，最近在啃大模型应用那套，边做边查文档，踩坑比看书快哈哈。',
+    '问：你高考考了多少分？',
+    '答：这个就不细说了，反正最后是笑着进的学校，具体分数还是留给我自己吧。'
+  ].join('\n');
+
+  var avatarHistory = [];
+  var avatarLLMBusy = false;
+
+  function avatarLLMReady(){
+    return !!(LLM_CONFIG.enabled && LLM_CONFIG.apiKey && LLM_CONFIG.model);
+  }
+
+  function avatarEscapeHtml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function avatarAddStreamMsg(){
+    var msgs = document.getElementById('avatarMessages');
+    if(!msgs) return null;
+    var div = document.createElement('div');
+    div.className = 'msg bot';
+    div.innerHTML = '<div class="who">钱柯天</div><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div.querySelector('.bubble');
+  }
+
+  function avatarAskLLM(text, onDone){
+    avatarLLMBusy = true;
+    var bubble = avatarAddStreamMsg();
+    avatarSetPose('talk');
+    var full = '', got = false;
+
+    var renderText = function(){
+      bubble.innerHTML = avatarEscapeHtml(full).replace(/\n/g,'<br>');
+      var msgs = document.getElementById('avatarMessages');
+      if(msgs) msgs.scrollTop = msgs.scrollHeight;
+    };
+
+    var finish = function(ok, errMsg){
+      avatarLLMBusy = false;
+      if(!full){
+        if(ok){
+          bubble.innerHTML = '这个问题我暂时答不上来，去主页"联系方式"页找本人聊吧～';
+          full = bubble.textContent;
+        } else {
+          bubble.innerHTML = '我这边网络有点卡，稍后再问一次？<br><span style="font-size:11px;color:rgba(43,36,32,.4);">(' + avatarEscapeHtml(errMsg || '未知错误') + ')</span>';
+        }
+      }
+      if(ok && full){
+        avatarHistory.push({role:'user', content:text});
+        avatarHistory.push({role:'assistant', content:full});
+        if(avatarHistory.length > LLM_CONFIG.maxHistory){ avatarHistory = avatarHistory.slice(-LLM_CONFIG.maxHistory); }
+      }
+      if(typeof onDone === 'function') onDone();
+    };
+
+    fetch(LLM_CONFIG.endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + LLM_CONFIG.apiKey,
+        'apikey': LLM_CONFIG.apiKey
+      },
+      body: JSON.stringify({
+        model: LLM_CONFIG.model,
+        messages: [{role:'system', content:AVATAR_SYSTEM_PROMPT}]
+          .concat(avatarHistory)
+          .concat([{role:'user', content:text}]),
+        temperature: LLM_CONFIG.temperature,
+        max_tokens: LLM_CONFIG.maxTokens,
+        stream: true
+      })
+    }).then(function(res){
+      if(!res.ok){
+        return res.text().then(function(t){ throw new Error('HTTP ' + res.status + ' ' + t.slice(0,100)); });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+
+      var pump = function(){
+        return reader.read().then(function(chunk){
+          if(chunk.done){ finish(true); return; }
+          buffer += decoder.decode(chunk.value, {stream:true});
+          var parts = buffer.split('\n\n');
+          buffer = parts.pop();
+          parts.forEach(function(part){
+            part.split('\n').forEach(function(line){
+              line = line.trim();
+              if(!line.indexOf('data:')) {
+                var data = line.slice(5).trim();
+                if(data === '[DONE]') return;
+                try{
+                  var j = JSON.parse(data);
+                  var delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+                  if(delta){
+                    if(!got){ got = true; full = ''; }
+                    full += delta;
+                    renderText();
+                  }
+                }catch(e){}
+              }
+            });
+          });
+          return pump();
+        });
+      };
+      return pump();
+    }).catch(function(err){
+      finish(false, err.message);
+    });
+  }
+
+
   function avatarSetPose(p){
     var img = document.getElementById('avatarCharImg');
     if(!img) return;
@@ -3476,6 +3663,9 @@
           var zhangHtml2 = '<img src="' + CATLADY_IMG + '" style="max-width:180px;border-radius:10px;display:block;margin:6px 0;"><br>开玩笑的，其实是这位有着美丽猫猫的猫系女士，是我最好的朋友之一，还有本人提供的超多照片哦<br><div style="display:flex;flex-wrap:wrap;margin-top:8px;">' + zhangPhotosHtml + '</div>';
           avatarAddMsg('bot', zhangHtml2);
         }, 3000);
+      } else if(avatarLLMReady()){
+        // 真实大模型实时生成，不再依赖预设答案
+        avatarAskLLM(v);
       } else {
         avatarAddMsg('bot', r.reply);
       }
@@ -3498,7 +3688,7 @@
     // 快捷问题
     var quickBox = document.getElementById('avatarQuick');
     if(quickBox){
-      var QUICKS = ['你是谁呀？','学校在哪个城市？','学什么专业？','平时爱做什么？','足球踢得怎么样？','怎么联系你？'];
+      var QUICKS = ['你是谁呀？','学校在哪个城市？','学什么专业？','最近在忙什么？','为什么选计算机？','怎么联系你？'];
       QUICKS.forEach(function(q){
         var b = document.createElement('button');
         b.className = 'qbtn';
