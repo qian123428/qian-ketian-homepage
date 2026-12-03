@@ -2987,7 +2987,7 @@
           </div>
         </div>
       </section>
-      <div class="avatar-footer">由智谱 GLM-4-9B 实时生成 · 回答可能不准确 · 联系方式见主页<span class="ai-badge">LIVE</span></div>
+      <div class="avatar-footer">由在线大模型实时生成 · 回答可能不准确 · 联系方式见主页<span class="ai-badge">LIVE</span></div>
     </div>
   </div>
 
@@ -3441,9 +3441,19 @@
     endpoint: 'https://api.siliconflow.cn/v1/chat/completions',
     apiKey: 'sk-txbkwurjfrowmzxjncxvxdixmucntmtthbebxezzomuunrps',
     model: 'THUDM/GLM-4-9B-0414',
-    temperature: 0.5,
+    temperature: 0.6,
     maxTokens: 320,
     maxHistory: 8
+  };
+
+  /* 兜底通道：硅基流动额度用尽时的免费接口，匿名可用、支持 CORS 与流式，但有频率限制 */
+  var LLM_FALLBACK = {
+    enabled: true,
+    endpoint: 'https://text.pollinations.ai/openai',
+    apiKey: '',
+    model: 'openai',
+    temperature: 0.6,
+    maxTokens: 320
   };
 
   /* 数字分身的知识底稿：全部来自主页公开内容与你提供的信息 */
@@ -3465,11 +3475,11 @@
     '【说话方式】',
     '1. 永远用第一人称"我"说话，语气像大学生本人在微信上聊天：自然、口语化、有点幽默，不端着。',
     '2. 默认回答 1–3 句、60 字以内；对方明确要详细才展开。不要列长清单，不要写小标题。',
-    '3. 不要自称"AI""语言模型""助手"；被问身份时说"我是钱柯天做的数字分身，背后是智谱 GLM-4-9B 在跑"。',
+    '3. 不要自称"AI""语言模型""助手"；被问身份时说"我是钱柯天做的数字分身，背后接的是在线大模型，不是提前写好的问答库"。',
     '',
     '【回答边界】',
-    '4. 只依据下面的【本人资料】回答。资料里没有的，直接说"这个我还真不清楚"或"得问本人"，绝不编造具体数字、奖项、时间、人名。',
-    '5. 资料里没有的个人生活细节，比如作息时间、饮食习惯、喜欢的球星或歌手、平时用什么软件，一律回答"这个记不太清了，得问本人"，不要按常见情况猜测。',
+    '4. 【本人资料】是事实底线：具体分数、奖项、经历时间、人名、项目细节，只能照资料说；资料里没有就说"这个我还真不清楚"或"得问本人"。',
+    '5. 资料里没写的日常偏好和生活细节（作息、口味、球星、歌手、常用软件），可以像本人在聊天一样给个合理的回答，但要用"大概""差不多""看情况"这类词，别说得像精确事实，也不要编具体数字。',
     '6. 不透露手机号、住址、身份证、成绩排名、家庭情况等隐私；有人要联系方式，只说去主页"联系方式"页看。',
     '7. 不代替本人做任何承诺（录取、借钱、合作、签约、内推），一律说"这事得本人拍板"。',
     '8. 遇到政治敏感、色情、暴力、违法、人身攻击、恶意比较等话题，礼貌拒绝并转回安全话题。',
@@ -3482,7 +3492,7 @@
     '问：你平时怎么学编程？',
     '答：主要靠项目和课程硬啃，最近在啃大模型应用那套，边做边查文档，踩坑比看书快哈哈。',
     '问：你平时几点睡觉？',
-    '答：这个记不太清了，作息不太固定，得问本人哈哈。',
+    '答：偏夜猫子，平常大概十二点左右，赶作业会拖到一两点，别学我。',
     '问：你高考考了多少分？',
     '答：这个就不细说了，反正最后是笑着进的学校，具体分数还是留给我自己吧。'
   ].join('\n');
@@ -3540,59 +3550,77 @@
       if(typeof onDone === 'function') onDone();
     };
 
-    fetch(LLM_CONFIG.endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + LLM_CONFIG.apiKey
-      },
-      body: JSON.stringify({
-        model: LLM_CONFIG.model,
-        messages: [{role:'system', content:AVATAR_SYSTEM_PROMPT}]
-          .concat(avatarHistory)
-          .concat([{role:'user', content:text}]),
-        temperature: LLM_CONFIG.temperature,
-        max_tokens: LLM_CONFIG.maxTokens,
-        stream: true
-      })
-    }).then(function(res){
-      if(!res.ok){
-        return res.text().then(function(t){ throw new Error('HTTP ' + res.status + ' ' + t.slice(0,100)); });
-      }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder('utf-8');
-      var buffer = '';
+    var friendlyErr = function(msg){
+      if(/402|FREE_LIMIT|balance|额度/i.test(msg)) return '免费模型的额度暂时用完了，晚点再试或直接找本人聊';
+      if(/Failed to fetch|NetworkError|load failed/i.test(msg)) return '网络连不上模型服务';
+      return '模型服务暂时不可用';
+    };
 
-      var pump = function(){
-        return reader.read().then(function(chunk){
-          if(chunk.done){ finish(true); return; }
-          buffer += decoder.decode(chunk.value, {stream:true});
-          var parts = buffer.split('\n\n');
-          buffer = parts.pop();
-          parts.forEach(function(part){
-            part.split('\n').forEach(function(line){
-              line = line.trim();
-              if(!line.indexOf('data:')) {
-                var data = line.slice(5).trim();
-                if(data === '[DONE]') return;
-                try{
-                  var j = JSON.parse(data);
-                  var delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
-                  if(delta){
-                    if(!got){ got = true; full = ''; }
-                    full += delta;
-                    renderText();
-                  }
-                }catch(e){}
-              }
+    var request = function(cfg){
+      var headers = {'Content-Type':'application/json'};
+      if(cfg.apiKey){ headers.Authorization = 'Bearer ' + cfg.apiKey; }
+      return fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [{role:'system', content:AVATAR_SYSTEM_PROMPT}]
+            .concat(avatarHistory)
+            .concat([{role:'user', content:text}]),
+          temperature: cfg.temperature,
+          max_tokens: cfg.maxTokens,
+          stream: true
+        })
+      }).then(function(res){
+        if(!res.ok){
+          return res.text().then(function(t){ throw new Error('HTTP ' + res.status + ' ' + t.slice(0,100)); });
+        }
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder('utf-8');
+        var buffer = '';
+
+        var pump = function(){
+          return reader.read().then(function(chunk){
+            if(chunk.done){ return; }
+            buffer += decoder.decode(chunk.value, {stream:true});
+            var parts = buffer.split('\n\n');
+            buffer = parts.pop();
+            parts.forEach(function(part){
+              part.split('\n').forEach(function(line){
+                line = line.trim();
+                if(!line.indexOf('data:')) {
+                  var data = line.slice(5).trim();
+                  if(data === '[DONE]') return;
+                  try{
+                    var j = JSON.parse(data);
+                    var delta = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+                    if(delta){
+                      if(!got){ got = true; full = ''; }
+                      full += delta;
+                      renderText();
+                    }
+                  }catch(e){}
+                }
+              });
             });
+            return pump();
           });
-          return pump();
-        });
-      };
-      return pump();
+        };
+        return pump();
+      });
+    };
+
+    request(LLM_CONFIG).then(function(){
+      finish(true);
     }).catch(function(err){
-      finish(false, err.message);
+      if(!full && LLM_FALLBACK && LLM_FALLBACK.enabled){
+        return request(LLM_FALLBACK).then(function(){
+          finish(true);
+        }).catch(function(e2){
+          finish(false, friendlyErr(e2.message));
+        });
+      }
+      finish(false, friendlyErr(err.message));
     });
   }
 
