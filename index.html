@@ -2547,7 +2547,6 @@
   }
 
 </style>
-<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -3712,24 +3711,15 @@
     }, 400);
   }
 
-  /* ===== 反馈表单 ===== */
+  /* ===== 反馈表单（本地暂存）===== */
   (function(){
-    var CONFIG = {
-      url: "https://ohrynibjvvlxtshtvgzc.supabase.co",
-      anonKey: "sb_publishable_dfPTMTzvoLj-T0QkyJrgyw_UCQBgALF"
-    };
+    var STORE_KEY = "qkt_feedback_local";
 
     var form = document.getElementById("feedbackForm");
     var msg = document.getElementById("fb_msg");
     var btn = document.getElementById("fb_submitBtn");
 
     if(!form) return;
-
-    var isConfigured = function(){
-      return CONFIG.url.indexOf("你的项目名") === -1
-          && CONFIG.anonKey.indexOf("eyJ...") === -1
-          && CONFIG.anonKey.length > 20;
-    };
 
     var show = function(type, text){
       msg.className = "feedback-msg " + type;
@@ -3757,24 +3747,20 @@
       btn.textContent = "提交中…";
 
       try{
-        if(!isConfigured()){
-          // 未配置Supabase时，本地模拟成功
-          await new Promise(r => setTimeout(r, 800));
-          show("ok","感谢你的反馈！（演示模式：未连接数据库）");
-          form.reset();
-        } else {
-          var sb = window.supabase.createClient(CONFIG.url, CONFIG.anonKey);
-          var { error } = await sb.from("feedback").insert({
-            name: name,
-            relation: relation || null,
-            device: device || null,
-            message: message,
-            created_at: new Date().toISOString()
-          });
-          if(error) throw error;
-          show("ok","感谢你的反馈！已收到，我会认真看每一条。");
-          form.reset();
-        }
+        var list = [];
+        try{ list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); }catch(e2){ list = []; }
+        if(!Array.isArray(list)) list = [];
+        list.push({
+          name: name,
+          relation: relation || "",
+          device: device || "",
+          message: message,
+          created_at: new Date().toISOString()
+        });
+        localStorage.setItem(STORE_KEY, JSON.stringify(list));
+        await new Promise(r => setTimeout(r, 500));
+        show("ok","感谢你的反馈！当前为本地演示模式，留言只保存在你的浏览器里。");
+        form.reset();
       }catch(err){
         console.error(err);
         show("err","提交失败，请稍后再试。");
@@ -3786,77 +3772,6 @@
   })();
 
 
-  /* ===== 反馈表单 ===== */
-  (function(){
-    var CONFIG = {
-      url: "https://ohrynibjvvlxtshtvgzc.supabase.co",
-      anonKey: "sb_publishable_dfPTMTzvoLj-T0QkyJrgyw_UCQBgALF"
-    };
-
-    var form = document.getElementById("feedbackForm");
-    var msg = document.getElementById("fb_msg");
-    var btn = document.getElementById("fb_submitBtn");
-
-    if(!form) return;
-
-    var isConfigured = function(){
-      return CONFIG.url.indexOf("你的项目名") === -1
-          && CONFIG.anonKey.indexOf("eyJ...") === -1
-          && CONFIG.anonKey.length > 20;
-    };
-
-    var show = function(type, text){
-      msg.className = "feedback-msg " + type;
-      msg.textContent = text;
-    };
-
-    var clearMsg = function(){
-      msg.className = "feedback-msg";
-      msg.textContent = "";
-    };
-
-    form.addEventListener("submit", async function(e){
-      e.preventDefault();
-      clearMsg();
-
-      var name = document.getElementById("fb_name").value.trim();
-      var relation = document.getElementById("fb_relation").value;
-      var device = document.getElementById("fb_device").value;
-      var message = document.getElementById("fb_message").value.trim();
-
-      if(!name){ show("err","请填写你的称呼"); return; }
-      if(!message){ show("err","请写点想对我说的话吧"); return; }
-
-      btn.disabled = true;
-      btn.textContent = "提交中…";
-
-      try{
-        if(!isConfigured()){
-          await new Promise(r => setTimeout(r, 800));
-          show("ok","感谢你的反馈！（演示模式：未连接数据库）");
-          form.reset();
-        } else {
-          var sb = window.supabase.createClient(CONFIG.url, CONFIG.anonKey);
-          var { error } = await sb.from("feedback").insert({
-            name: name,
-            relation: relation || null,
-            device: device || null,
-            message: message,
-            created_at: new Date().toISOString()
-          });
-          if(error) throw error;
-          show("ok","感谢你的反馈！已收到，我会认真看每一条。");
-          form.reset();
-        }
-      }catch(err){
-        console.error(err);
-        show("err","提交失败，请稍后再试。");
-      }finally{
-        btn.disabled = false;
-        btn.textContent = "提交反馈";
-      }
-    });
-  })();
 </script>
 
 </body>
