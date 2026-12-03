@@ -573,7 +573,7 @@
   .info-page{
     position:absolute;inset:0;
     overflow-y:auto;
-    padding:clamp(60px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
+    padding:clamp(84px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
     box-sizing:border-box;
     background:url('bg-basic.jpg') center / cover no-repeat;
   }
@@ -1047,7 +1047,7 @@
   .major-page{
     position:absolute;inset:0;
     overflow-y:auto;
-    padding:clamp(60px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
+    padding:clamp(84px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
     box-sizing:border-box;
     background-image:url('bg-professional.jpg');
     background-size:cover;
@@ -1295,7 +1295,7 @@
   .interact-page{
     position:absolute;inset:0;
     overflow-y:auto;
-    padding:clamp(60px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
+    padding:clamp(84px,8vh,100px) clamp(28px,6vw,80px) clamp(40px,6vh,60px);
     box-sizing:border-box;
     background-image:url('bg-home.jpg');
     background-size:cover;
@@ -2326,8 +2326,8 @@
   /* ===== 第七页：反馈页面 ===== */
   .feedback-page{
     position:absolute;inset:0;
-    display:flex;align-items:center;justify-content:center;
-    padding:clamp(20px,4vw,48px) 16px;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding:clamp(88px,10vh,110px) 16px clamp(40px,6vh,60px);
     overflow-y:auto;
   }
   .feedback-card{
@@ -2586,6 +2586,8 @@
   .major-page, .avatar-page{padding-bottom:clamp(96px,14vh,130px);}
   @media (max-width:768px){ .feedback-page{align-items:flex-start;padding-top:80px;} }
   @media (max-width:768px){ #page7 .back-btn{display:none;} }
+  @media (min-width:561px) and (max-width:900px){ .chibi-grid{bottom:120px;} }
+  @media (min-width:901px){ .back-btn{display:none !important;} }
 </style>
 </head>
 <body>
