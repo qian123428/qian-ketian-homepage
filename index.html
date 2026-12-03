@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>钱柯天的个人主页</title>
+<meta name="description" content="钱柯天的个人主页：求学与专业信息、联系方式、Q 版数字分身和访客反馈。">
+<meta name="author" content="钱柯天">
+<meta name="theme-color" content="#B03A2E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="钱柯天的个人主页">
+<meta property="og:description" content="求学与专业信息、联系方式、Q 版数字分身和访客反馈。">
+<meta property="og:image" content="https://qian123428.github.io/qian-ketian-homepage/avatar.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root{
     --paper:#F5EFE3;
@@ -198,7 +206,9 @@
     transition:all .25s ease;
     animation:nextBounce 2s ease-in-out infinite;
     text-decoration:none;
+    transition:opacity .3s ease, transform .25s ease;
   }
+  .next-btn.nb-hide{opacity:0;pointer-events:none;animation:none;}
   .next-btn:hover{
     background:var(--seal);
     border-color:var(--seal);
@@ -2546,6 +2556,36 @@
     }
   }
 
+  /* 翻页按钮不再压住正文：滚动容器底部预留空间，未滑到底时按钮隐藏 */
+  .info-page, .interact-page, .feedback-page{padding-bottom:clamp(96px,14vh,130px);}
+  #page2 .nav{display:none;}
+  body.mobile-mode #page2 .seal-wrap{top:78px !important;}
+  body.mobile-mode .mobile-layout{top:505px !important;}
+
+  .chibi-cell:nth-child(n+7){display:none;}
+  @media (max-width:560px){
+    .chibi-left, .chibi-bottom{display:none !important;}
+    .chibi-grid{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:462px;}
+  }
+
+  @media (max-width:768px){ .cloud-tip{display:none !important;} }
+  /* 第二页窄屏统一纵向流，避免文字与海报互相压住 */
+  @media (max-width:900px){
+    #page2 .nav{display:none !important;}
+    #page2 .bottom-row{display:none !important;}
+    #page2 .seal-wrap{top:62px !important;left:50% !important;transform:translateX(-50%) !important;right:auto !important;}
+    #page2 .seal{width:130px !important;height:130px !important;}
+    #page2 .greeting{top:196px !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;text-align:center !important;width:92% !important;}
+    #page2 .note{top:258px !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;max-width:86% !important;padding:9px 18px !important;font-size:13px !important;}
+    #page2 .profile-info{top:306px !important;left:50% !important;right:auto !important;transform:translateX(-50%) !important;text-align:center !important;width:88% !important;}
+    #page2 .mobile-layout{display:flex !important;top:372px !important;bottom:58px !important;}
+  }
+  @media (max-width:480px){
+    #page2 .note{font-size:12px !important;padding:8px 14px !important;white-space:nowrap !important;}
+  }
+  .major-page, .avatar-page{padding-bottom:clamp(96px,14vh,130px);}
+  @media (max-width:768px){ .feedback-page{align-items:flex-start;padding-top:80px;} }
+  @media (max-width:768px){ #page7 .back-btn{display:none;} }
 </style>
 </head>
 <body>
@@ -2562,7 +2602,7 @@
     </a>
     <a onclick="goPage(5)" data-page="5">
       <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
-      <span class="nav-label">交互内容</span>
+      <span class="nav-label">联系方式</span>
     </a>
     <a onclick="goPage(6)" data-page="6">
       <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 2v2"/><path d="M12 2v2"/></svg></span>
@@ -2587,9 +2627,6 @@
       </svg>
     </div>
     <button class="enter-btn-square" type="button" onclick="goPage(2)">来康康吗</button>
-    <button class="next-btn next-btn-text" type="button" onclick="goPage(2)" aria-label="下一页">
-      <span class="next-label">下一页</span>
-    </button>
   </div>
 
   <!-- 第二页：主页 -->
@@ -2597,7 +2634,7 @@
     <nav class="nav" aria-label="导航">
       <a href="javascript:void(0)" onclick="goPage(3)" data-en="Basic Info"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>基本信息</a>
       <a href="javascript:void(0)" onclick="goPage(4)" data-en="Major Info"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>专业信息</a>
-      <a href="javascript:void(0)" onclick="goPage(5)" data-en="Interactive"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>交互内容</a>
+      <a href="javascript:void(0)" onclick="goPage(5)" data-en="Contact"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>联系方式</a>
       <a href="javascript:void(0)" onclick="goPage(6)" data-en="Digital Clone"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><path d="M12 2v2"/></svg>数字分身</a>
       <a href="javascript:void(0)" onclick="goPage(7)" data-en="View Feedback"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>浏览反馈</a>
     </nav>
@@ -2909,7 +2946,7 @@
     </div>
   </div>
 
-  <!-- 第五页：交互内容 -->
+  <!-- 第五页：联系方式 -->
   <div class="page" id="page5">
     <button class="back-btn" type="button" onclick="goPage(2)" data-en="Back Home">返回主页</button>
     <div class="interact-page">
@@ -2999,7 +3036,7 @@
         <div class="feedback-seal" aria-hidden="true">感谢</div>
 
         <h1 class="feedback-head">留下你的足迹</h1>
-        <p class="feedback-sub">每一份反馈，都是继续打磨这个小站点的动力。你的留言会直接送达到我，不会公开展示。</p>
+        <p class="feedback-sub">每一份反馈，都是继续打磨这个小站点的动力。当前为本地演示模式，留言只保存在你的浏览器里。</p>
 
         <hr class="feedback-divider">
 
@@ -3046,7 +3083,7 @@
           <div class="feedback-msg" id="fb_msg" role="status" aria-live="polite"></div>
         </form>
 
-        <p class="feedback-foot">个人主页 V2.5 · 反馈 · 持续改进</p>
+        <p class="feedback-foot">个人主页 V4.0 · 反馈 · 持续改进</p>
       </div>
     </div>
   </div>
@@ -3064,8 +3101,8 @@
     // 更新全局导航状态
     var nav = document.getElementById('globalNav');
     if(nav){
-      // 欢迎页和主页隐藏全局导航，其他页面显示
-      nav.classList.toggle('hidden', n<=2);
+      // 欢迎页隐藏全局导航，其他页面显示
+      nav.classList.toggle('hidden', n===1);
       // 更新active状态
       nav.querySelectorAll('a').forEach(function(a){
         a.classList.toggle('active', parseInt(a.dataset.page)===n);
@@ -3075,7 +3112,34 @@
     setTimeout(function(){initFadeInObserver();}, 100);
     // 进入数字分身页时触发开场白
     if(n===6 && typeof avatarInit === 'function'){ avatarInit(); }
+    setTimeout(function(){
+      var pg=document.getElementById('page'+n);
+      if(pg) updateNextBtn(pg);
+    }, 120);
   }
+
+  // 翻页按钮只在滑到接近底部时出现，避免盖住正文
+  function pageScrollBox(page){
+    return page.querySelector('.info-page, .major-page, .interact-page, .avatar-page, .feedback-page');
+  }
+  function updateNextBtn(page){
+    var btn=page.querySelector('.next-btn');
+    if(!btn) return;
+    var sc=pageScrollBox(page);
+    if(!sc){ btn.classList.remove('nb-hide'); return; }
+    var nearBottom = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 160;
+    btn.classList.toggle('nb-hide', !nearBottom);
+  }
+  document.querySelectorAll('.info-page, .major-page, .interact-page, .avatar-page, .feedback-page').forEach(function(sc){
+    sc.addEventListener('scroll', function(){
+      var pg=sc.closest('.page');
+      if(pg) updateNextBtn(pg);
+    }, {passive:true});
+  });
+  window.addEventListener('resize', function(){
+    var act=document.querySelector('.page.active');
+    if(act) updateNextBtn(act);
+  });
 
   // 滚动渐入动画
   var fadeObserver = null;
@@ -3138,6 +3202,8 @@
         d.className='bubble bubble-'+b.color+(b.large?' bubble-large':'')+(b.clickable?' bubble-clickable':'');
         d.style.left=b.left;
         d.style.top=b.top;
+        d.dataset.left=b.left;
+        d.dataset.top=b.top;
         d.style.animationDelay=(idx*0.08)+'s';
         d.innerHTML='<span class="bubble-text">'+b.text+'</span><span class="bubble-lang">'+b.lang+'</span>';
         if(b.clickable){
@@ -3152,6 +3218,31 @@
         p1.appendChild(d);
       })(i);
     }
+
+    // 窄屏防裁切：按实际宽度回收越界气泡，并把顶部气泡压到导航下方
+    var layoutBubbles=function(){
+      var W=p1.clientWidth;
+      var nav=document.querySelector('.global-nav');
+      var safeTop=8;
+      if(nav){
+        var nr=nav.getBoundingClientRect();
+        if(nr.height) safeTop=Math.max(8, nr.bottom+8);
+      }
+      var list=p1.querySelectorAll('.bubble');
+      for(var k=0;k<list.length;k++){
+        var el=list[k];
+        el.style.left=el.dataset.left;
+        el.style.top=el.dataset.top;
+        var r=el.getBoundingClientRect();
+        if(r.top<safeTop){ el.style.top=safeTop+'px'; }
+        r=el.getBoundingClientRect();
+        if(r.right>W-10){ el.style.left=Math.max(10, W-r.width-10)+'px'; }
+        if(r.left<10){ el.style.left='10px'; }
+      }
+    };
+    window.addEventListener('resize', layoutBubbles);
+    setTimeout(layoutBubbles, 300);
+    setTimeout(layoutBubbles, 1200);
   })();
 
   // 问候语逐字动画
@@ -3290,22 +3381,14 @@
   ];
   function showRandomChibis(){
     var cells=document.querySelectorAll('#chibiGrid .chibi-cell');
-    var indices=[];
-    while(indices.length<2){
-      var r=Math.floor(Math.random()*chibiImages.length);
-      if(indices.indexOf(r)===-1)indices.push(r);
-    }
-    var cellIndices=[];
-    while(cellIndices.length<2){
-      var c=Math.floor(Math.random()*9);
-      if(cellIndices.indexOf(c)===-1)cellIndices.push(c);
-    }
     for(var i=0;i<cells.length;i++)cells[i].innerHTML='';
-    for(var j=0;j<2;j++){
+    // 六格全部填满，避免出现空占位
+    for(var j=0;j<6 && j<cells.length;j++){
       var img=document.createElement('img');
-      img.src=chibiImages[indices[j]];
-      img.style.animationDelay=(j*0.15)+'s';
-      cells[cellIndices[j]].appendChild(img);
+      img.src=chibiImages[j % chibiImages.length];
+      img.alt='钱柯天 Q 版形象';
+      img.style.animationDelay=(j*0.06)+'s';
+      cells[j].appendChild(img);
     }
     var leftImg=document.createElement('img');
     leftImg.src=chibiImages[Math.floor(Math.random()*chibiImages.length)];
